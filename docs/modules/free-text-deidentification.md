@@ -206,7 +206,7 @@ Defines the **Process** of quantitative evaluation of the quality of de-identifi
 | `subgroupAnalysis` | MAY include `String` | How subgroups were analysed, e.g. temporal or demographic |
 
 
-## Defined Terms
+## Terms and Context
 
 A summary list of terms defined in this module, under the namespace https://w3id.org/5s-crate/1.0-DRAFT/modules/free-text-deidentification#
 
