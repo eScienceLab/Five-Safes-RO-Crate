@@ -1,27 +1,221 @@
-# Module: Free-Text Deidentification
+# free-text-deidentification_DRAFT
 
-A module of the [Five Safes RO-Crate profile](../index.md). It is declared alongside the core profile in an RO-Crate's `conformsTo`.
+A module of the Five Safes RO-Crate profile. It is declared alongside the core profile in an RO-Crate's conformsTo, as described in Conformance and Modules.
 
-Under construction.
+    Permalink: https://w3id.org/5s-crate/1.0-DRAFT/modules/free-text-deidentification
+    Profile of: https://w3id.org/5s-crate/1.0-DRAFT, identified with isProfileOf on the module's Profile entity
+    Version: 1.0-DRAFT
+    Status: Working Draft
+    Published: 2027-XX-XX
+    Comments and suggestions: https://github.com/eScienceLab/Five-Safes-RO-Crate/issues
 
-## Overview
 
-This module has been developed using guidance from the protocol developed during the [SafeText project](https://dareuk.org.uk/community-groups-listing/safetext-community-led-protocols-for-the-safe-and-responsible-use-of-de-identified-and-synthetic-healthcare-text-for-ai-development/), which provides guidelines for TREs on how to make (clinical) free-text data available for the development of Natural Language Processing (NLP) or other Artificial Intelligence (AI) tools, or potentially for researchers wanting to perform other forms of large scale quantitative analysis. Free-text refers to any data represented as natural language. The protocol can be found here (*link when launched - Nov.).
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all capitals, as shown here.
 
-This use case focuses on de-identification of sensitive free-text data, whether this be real or synthetic (generated) data. De-identification processes remove explicit or implicit identifiers in free-text data that could result in the identification of individuals in a patient population.
 
 ## Scope
-For this use case, it is necessary to capture the following in a meta-data schema:
+This module defines the metadata needed to record the process of de-identifying sensitive free-text data. The metadata defined here is primarily guided by the [SafeText project](https://dareuk.org.uk/community-groups-listing/safetext-community-led-protocols-for-the-safe-and-responsible-use-of-de-identified-and-synthetic-healthcare-text-for-ai-development/) deidentification protocol, available at: {reference when released}.
 
-### Deidentification Protocols:
-Documents or other resources describing a procedure for deidentifying clinical text. Includes details on whether the approach is human or automated, which identifiers (implicit or explicit) are removed or replaced.
+Here, "free-text" refers to any data represented as natural language. Some examples of free-text data include:
 
-### Deidentification Process:
-Application of a general protocol to a specific dataset, resulting in a deidentified dataset. Includes details of what the source / output datasets are, tool(s) used, evaluations of the efficacy of the process (if available), which metrics were used, sample sizes…. 
+- Formal letters: narrative accounts such as hospital outpatient letters or discharge summaries.
+- Reports and forms: including a mix of textual interpretations of non-textual data, such as tables or images (e.g. an MRI report).
+- Tabular records: tables including free-text columns, such as census records.
+- ...
 
-### Free-Text Datasets
-Capturing the details of source and output (deidentified) datasets. Includes context (e.g. a clinical research question), corresponding query (e.g. in some formal language such as SNOMED CT’s ECL or OMOP), projects using the dataset, cohort descriptions, access restrictions, licensing…
+Note that this module considers both unstructured text and "semi-structured" text, such as template forms, lists and so on, as within scope. While specific document types are not prescribed, these may be derived from the domain of application and should be recorded (e.g., healthcare provision in hospital datasets). Here, we use "document" to refer generally both to full documents and snippets of text as individual entries in a given free-text dataset.
 
-### Risk Assessments:
-(???) Potentially any risk assessments carried out on the dataset that go beyond the evaluation in the deidentification step. Could include assessments of risk when multiple datasets are used in conjunction…details?
+This module does not prescribe what should be done to sufficiently de-identify a text dataset for research (or other) use cases, nor does it prescribe how this information should factor in to a broader risk assessment. It provides the machinery required to capture the who, what, where when and how of free-text identification processes, evaluations of those processes and the resulting free-text datasets, so that this information can be communicated and checked clearly. 
 
+Note: care should also be taken to ensure that the re-identification risk of the resulting meta-data is given consideration under the context of a given use case / project.
+
+!!! tip
+    If an RO-Crate already conforms to the Five Safes RO-Crate profile, two things need to be added: the module IRI under the Root Data Entity's `conformsTo`, and the module term under each check's `additionalType`. 
+
+
+## Extensions to the Base Profile
+To capture the scope this module extends the base profile to include the following entities, building on [The Three Things](../index.md#the-three-things-assets-processes-contexts):
+
+| Entity | Entity Type | Purpose |
+|---|---|---|
+| TextDataset | Asset | A dataset consisting of individual free-text entries of a given document type(s). These entries can be *unprocessed* (*raw*) documents, *de-identified* documents (the result of some DeidentifyAction), *annotated* documents (with lexical entities mapped to some coding system or standardised terminology), *synthetic* documents (generated by some process to provide data that is not about real people), or *a combination* of these. |
+| DeidentifyAction | Process | Removal or replacement of personal identifiable information (PII) in a given free-text dataset, thereby producing a second (de-identified) free-text dataset. Note that this does not *guarantee* that the resulting "de-identified" free-text dataset is free of re-identification risk, just that some effort has been made to remove PII. |
+| ManualReviewAction | Process | (Qualitative) Evaluation of the quality of the deidentification process (including algorithms) used, specifically manual human review of the resulting `TextDataset` according to some defined review process. This is important to capture gaps in automated (quantitative) evaluations, which may for instance miss unusual combinations of PII, such as rare disease combinations or unusual location names, even when most identifiers have been removed. |
+| StatisticalReviewAction | Process | (Quantitative) Evaluation of the quality of the deidentification process (including algorithms) used, specifically a statistical review. This could be a (semi-)automated process including quantitative metrics of performance, such as the percentage of explicit identifiers removed on a validation dataset.  |
+
+!!! tip
+    Note that for the assets and processes defined in this module, the requirements specified in the core Five Safes profile, such as in the [Process Shapes](../index.md#process-shape) section, apply as well as those inherited from the base type of each asset or process (e.g. AssessAction, CreateAction). Not every inherited property is restated in this module's own tables; a property is explicitly listed again here where this module narrows or adds to the base requirement, or where repetition is useful for clarity purposes or contextual description. Otherwise, the requirements in the core Five Safes profile still apply.
+
+
+## Asset: Free-Text Datasets
+
+<!-- TODO: decide if TextDataset should exist within a separate "Asset" module, since it covers a broader scope than Deid; current feeling: it should. Also to decide - should the ***type*** of TextDataset be indicated in additionalType? E.g. `AnnotatedTextDataset`? This introduces some hierarchy, unsure if this is better than simply having a property for it. -->
+
+Captures properties of a free-text dataset. A **TextDataset** is an asset with an `@type` value of `[Dataset, TextDataset]`. 
+
+### Types of TextDataset
+
+A **TextDataset** can have one of the following subtypes, indicated by the value of the `prov:wasGeneratedBy` property:
+
+- **Unprocessed**: the default type, i.e., there is no value for `prov:wasGeneratedBy`. Indicates the text-data has not been processed any further than having been collated into this single dataset, for example the result of a cohort-selection query capturing a subset of documents from some store. <!-- TODO: what about cohort selection, i.e., queries? This is probably derived from prov:wasDerivedFrom >
+- **Deidentified**: indicates the **TextDataset** is the result of some **DeidentifyAction**, i.e., `prov:wasGeneratedBy` has at least one **DeidentifyAction** as a value. This suggests that some effort has been made to remove PII from the text in each entry of the dataset, details of which can be found via the value of the `prov:wasGeneratedBy` property (a DeidentifyAction entity).
+- **Annotated**: indicates the **TextDataset** is the result of some **AnnotateAction**, i.e., `prov:wasGeneratedBy` has at least one **AnnotateAction** as a value. Usually, this indicates that lexical entities (substrings) in the entries of the **TextDataset** have been mapped (annotation) to some code system or standardised terminology, possibly with unique identifiers for these entities. Examples of terminologies that might be mapped to include SNOMED CT in the health domain or the Gene Ontology in life sciences.
+- **Synthetic**: indicates that the **TextDataset** is the result of some **SyntheticDataGenerationAction**, i.e., `prov:wasGeneratedBy` has at least one **SyntheticDataGenerationAction**. This could be text generated by a language model, or examples generated by humans to simulate documents seen in practice, provided they do not refer to real scenarios (people, situations, documents). 
+
+!!! warning
+    Note that a TextDataset being the result of some `DeidentifyAction` does not by itself guarantee that the dataset is free of disclosive / identifiable information, it simply indicates that some process was undertaken to attempt to remove PII. Care should be taken to examine the available information regarding this process, and any other related information, before this dataset is used in a given context.
+
+    Similarly, while "synthetic" implies that the data is not "real", for example in the sense that it does not refer to actual people, it **should not** be assumed that a synthetic **TextDataset** is automatically undisclosive and safe for use; there is no automatic guarantee that a synthetic dataset contains no information derived from the source data upon which a language model was trained. Similarly, conclusions drawn from a  synthetic dataset should be made with care regarding the context of how the synthetic data was generated, how the quality of this data was evaluated and the context for which it was originally generated; synthetic data is not a (perfect) substitute for real data. For example, a **Synthetic TextDataset** of hospital outpatient letters could be a set of letters generated for a cohort of people who do not exist, with a distribution of diseases, treatments and demographics that is as close as possible to a real population of patients. 
+
+!!! tip
+    Note that any given `TextDataset` can be one or several of the above types, for example a ***Deidentified*** `TextDataset` could also be ***Annotated***. Other properties regarding a `TextDataset` include how and from what source the text dataset was derived, the number or documents included, the scope (cohort) the text covers, descriptive statistics about the text itself and details about access agreements / restrictions and points of contact for the dataset.
+
+### Properties of TextDatasets
+
+The properties specified in this section apply to any **TextDataset**, including all of the kinds specified above.
+
+**Dataset Summary**
+
+The main identifying and descriptive properties of a `TextDataset`.
+
+| Property | Requirement | Description |
+|---|---|---|
+| `@id` | MUST be an absolute IRI. | An absolute IRI identifying this asset. |
+| `@type` | MUST include `Dataset`, `TextDataset` | Indicates that this is a dataset consisting of free-text documents. |
+| `prov:wasDerivedFrom` | SHOULD include `Dataset` | Source dataset or population extracted from. |
+| `prov:wasGeneratedBy` | MAY include `CreateAction`;<br><br> if included, SHOULD be one of `DeidentifyAction`, `AnnotateAction`, `SyntheticDataGenerationAction`. | The `CreateAction` run that produced this dataset, if recorded. |
+| `numberOfDocuments` | MUST include `Integer` | Number of documents in the dataset. |
+| `version` | MUST include `String` | Version of this dataset release. |
+| `datePublished` | MUST include `Date` | Date this version was released. |
+| `cohortDescription` | SHOULD include `String` | Population, age range, clinical setting, geography. |
+| `formalCohortSpecification` | SHOULD include `String` | Standardised query, variable list, or inclusion/exclusion criteria. |
+| `typeOfDocument` | SHOULD include `String` | E.g. outpatient letters, radiology reports, medication administration. |
+| `documentDescriptiveStatistics` | MAY include `String` | E.g. text length min/max/median. |
+| `intendedPurpose` | SHOULD include `String` | What the dataset was created for, e.g. "model training", "to support a research study". |
+
+Note that the packaged copy of a `TextDataset`, a `File`, is described as a separate entity: see [Packaged Copies of Identified Assets](../index.md#packaged-copies-of-identified-assets) in the base Five Safes RO-Crate specification.
+
+!!! tip
+    If the TextDataset is of a more specific type, there will be a corresponding value for `prov:wasGeneratedBy`, which MUST be a type of **CreateAction**. For example, for a deidentified text dataset, `prov:wasGeneratedBy` will include at least one **DeidentifyAction** as a value. See [Types of Text Dataset](#types-of-textdataset).
+
+<!-- TODO: decide how to handle the absence of a given Process - do we permit pointers to processes that have not been explicitly captured, i.e., "there was some kind of process"? Can / should a process be instantiated as part of recording a TextDataset? -->
+
+Note there is a distinction between what a TextDataset is derived from - captured by `prov:wasDerivedFrom` - and how it was generated - captured by `prov:wasGeneratedBy`.
+
+- `prov:wasDerivedFrom`: captures the **Asset** (a `Dataset`) which was provided as input to some **Process** for which the result was the given **TextDataset**.
+- `prov:wasGeneratedBy`: the actual **Process** (a `CreateAction`) that resulted in the given **TextDataset**.
+
+For example, if an existing `TextDataset` is deidentified according to some process, then the existing `TextDataset` is provided as the value for `prov:wasDerivedFrom`, while the `DeidentifyAction` process is provided as the value for `prov:wasGeneratedBy`. For examples of each of these scenarios, see the [Examples Section](#examples).
+
+The `intendedPurpose` of a `Dataset` is also an important piece of provenance that ensures the scope of the `TextDataset` is clear and follows the dataset itself. This context is particularly important for synthetic datasets to discourage data misuse, or drawing conclusions that lie outside of the scope of the dataset itself.
+
+**Dataset Access**
+
+Properties concerning licensing, methods of access, and sharing agreements of a `TextDataset`.
+
+| Property | Requirement | Description |
+|---|---|---|
+| `license` | MUST include `CreativeWork` | The licence of the dataset, such as an open licence, a restrictive licence, or a TRE-specific restriction on access conditions. |
+| `accessMechanism` | SHOULD include `String`; <br><br> MAY include `CreativeWork` or `HowTo` | A description of how the dataset can be accessed, e.g., via logging in to a TRE, via open download or another method. A link to a document describing the access procedure may be included if one exists. If additional safe guarding procedures are required to access the dataset, this should be included here. |
+| `sharingAgreements` | MAY include `CreativeWork` with an absolute `@id`; <br><br> if included, where the type of agreement matters, it SHOULD be given with an `additionalType` pointing to a published term. | The data sharing agreement governing this dataset's use. See [Agreements and Policies](../index.md#agreements-and-policies). |
+
+**Contacts/References**
+
+The contacts responsible for granting access / queries around access to, curation of, and general governance issues surrounding a `TextDataset`. Also includes references to projects or outputs (such as papers) that make use of this `TextDataset`
+
+| Property | Requirement | Description |
+|---|---|---|
+| `dataAccessContact` | MAY include `Person`/`Organization` | Contact for accessing the data. |
+| `datasetCuratorContact` | MAY include `Person`/`Organization` | Contact for the dataset curator/steward. |
+| `informationGovernanceContact` | MUST include `Person`/`Organization` | Information governance contact; also for reporting discovered identifiable data. |
+| `citation` | MAY include `CreativeWork` | Citation or link to a paper about this `TextDataset`. |
+| `projectsUsingDataset` | SHOULD include `URL`, where the dataset's use in another project is known. | Projects making use of this free-text dataset, for example a funded research project. |
+
+**Issues and Reporting**
+
+Procedures to follow if identifiable data is discovered in this `TextDataset` after release.
+
+| Property | Requirement | Description |
+|---|---|---|
+| `reportingObligation` | MUST include `String` | What a user must do if they discover identifiable data; contact `informationGovernanceContact`. |
+| `dataWithdrawalProcedure` | MUST include `String` | What happens if identifiable data is found post-release. |
+
+
+## Processes
+
+Processes defined in this module include the core `DeidentifyAction`, which details the process of removing PII from a given `TextDataset` following a given protocol to produce a second `TextDataset`, as well as two processes for manual (`ManualReviewAction`) and statistical (`StatisticalReviewAction`) evaluation of the deidentification process itself.
+
+Note that the [Process Shape](https://github.com/eScienceLab/Five-Safes-RO-Crate/blob/1.0/docs/index.md#process-shape) in the Five Safes RO-Crate core applies to the processes defined here.
+
+### DeidentifyAction (specializes CreateAction)
+
+Defines the **Process** of deidentifying a given `TextDataset`, i.e., removing explicit or implicit (secondary) PII to reduce the risk of re-identification of individuals in the dataset. Produces a second `TextDataset` (see: `result`).
+
+| Property | Requirement | Description |
+|---|---|---|
+| `@type` | MUST include `["CreateAction", "DeidentifyAction"]` | The process of removing personal identifiable information from a given `TextDataset`, resulting in a new `TextDataset`. |
+| `object` | MUST include `TextDataset` | The source dataset being de-identified. |
+| `deidentificationProtocol` | SHOULD include `CreativeWork`/`HowTo`;<br><br> if included, the protocol MUST carry `dateCreated` and SHOULD carry `version` | The de-identification strategy used. |
+| `instrument` | SHOULD identify one or more `SoftwareApplication`/`SoftwareSourceCode` instances for the tooling used; <br><br> if included, SHOULD carry `version`;<br><br> MAY also identify one or more `File` instances for supplementary assets used. | Describes the assets used to perform the deidentification. This includes *software tools* (or *scripts*), such as an AI model (automatic) or annotation software for manual or hybrid deidentification, and *other supplementary materials* used by or with those tools, such as an entity gazetteer or annotation guidelines for humans. <br><br> Note: the protocol followed, if one exists, MUST be recorded separately under deidentificationProtocol. |
+| `result` | MUST include `TextDataset`; MAY also identify a report (`File`) | The de-identified dataset produced; a de-identification report, if one exists. |
+| `deidentificationApproach` | MUST include `{Manual, Automatic, Hybrid}` | Character of the identification decisions. |
+| `identifiersHandled` | MUST include `[String]` | What PII types (e.g. names, NHS number, address, age, etc.) have been addressed with this algorithm? Include both direct and indirect identifiers with clear descriptions. |
+| `exceptions` | MAY include String | Information retained for clinical utility, e.g. age, rare disease. |
+| `documentMetadataRemoved` | MAY include `[String]` | Document-level metadata fields stripped, e.g. creation date, author. |
+
+!!! tip 
+    While it is not mandatory (MUST), it is highly advised for `deidentificationProtocol` to have a value to ensure transparency and reproducibility of the deidentification procedure.
+
+This module defines three terms under its own namespace for `deidentificationApproach`: `#Manual`, `#Automatic`, `#Hybrid`, see [Terms and Context](#terms-and-context).
+
+### ManualReviewAction (specializes AssessAction)
+
+Defines the **Process** of qualitative evaluation of the quality of de-identification performed through manual (human) review of the resulting `TextDataset`. Produces a report (`result`) detailing the findings of the manual review. 
+
+| Property | Requirement | Description |
+|---|---|---|
+| `@type` | MUST include `["AssessAction", "ManualReviewAction"]` | A human reading/judging de-identified text by hand to check for missed or incorrect redactions. [Process Shape](https://github.com/eScienceLab/Five-Safes-RO-Crate/blob/1.0/docs/index.md#process-shape) and [Output Checks](https://github.com/eScienceLab/Five-Safes-RO-Crate/blob/1.0/docs/index.md#output-checks) in the Five Safes RO-Crate core then apply. |
+| `agent` | MUST include `Person` (one or more) | The human reviewer(s) who performed the manual review of the deidentification process. |
+| `object` | MUST include `TextDataset` | Dataset being evaluated. |
+| `result` | MUST identify a report (`File`), where the `actionStatus` of this `ManualReviewAction` has a value of `CompletedActionStatus`. | The outcome of the manual review, including any issues identified - such as missed identifiers - and results for each specified metric, such as inter annotator agreement scores. |
+| `reviewProtocol` | SHOULD include `CreativeWork`/`HowTo`, as an evaluation protocol defining the methodology followed;<br><br> if included, the protocol MUST carry `dateCreated` and SHOULD carry `version` | The protocol followed to perform this manual review process. |
+| `instrument` | MAY include `SoftwareApplication` / `SoftwareSourceCode`; <br><br> if included, SHOULD carry `version`. | The software used to perform the manual review action, such as an annotation software or a marking tool. |
+| `scope` | SHOULD include `String` | Describes the purpose of this review, and the scope of what it covers, i.e., was it a regular audit, a full validation, or a partial or preliminary check. |
+| `prov:wasInformedBy` | MAY include `AssessAction` | If this review was informed by an earlier assessment. Note: this may be an earlier `ManualReviewAction`, a `StatisticalReviewAction` or any other relevant check |
+| `sampleSize` | MAY include Integer, `String` | How many documents, and how sampled. |
+| `annotationBasis` | MAY include `{Raw, PreAnnotated}` | Whether the human reviewers will view raw or pre-annotated text as part of the review. |
+| `interAnnotatorAgreement` | SHOULD include `String` | How inter-annotator agreement was calculated, if applicable. |
+
+This module defines two terms under its own namespace for `annotationBasis`: `#Raw`, `#PreAnnotated` see [Terms and Context](#terms-and-context).
+
+### StatisticalReviewAction (specializes AssessAction)
+
+Defines the **Process** of quantitative evaluation of the quality of de-identification performed, by statistical review of the resulting `TextDataset` performed by some software (tool or script). Produces a report (`result`) detailing the findings of the statistical review. 
+
+| Property | Requirement | Description |
+|---|---|---|
+| `@type` | MUST include `["AssessAction", "StatisticalReviewAction"]` | Automated or descriptive-statistical checking of de-identified text. [Process Shape](https://github.com/eScienceLab/Five-Safes-RO-Crate/blob/1.0/docs/index.md#process-shape) and [Output Checks](https://github.com/eScienceLab/Five-Safes-RO-Crate/blob/1.0/docs/index.md#output-checks) in the Five Safes RO-Crate core then apply. |
+| `object` | MUST include `TextDataset` | Dataset being evaluated. |
+| `result` | MUST identify a report (`File`), where the `actionStatus` of this `StatisticalReviewAction` has a value of `CompletedActionStatus`. | The outcome of the statistical review, including any issues identified - such as unsatisfactory scores, or outliers - and results for each specified metric. |
+| `reviewProtocol` | SHOULD include `CreativeWork`/`HowTo`, as an evaluation protocol defining the methodology followed;<br><br> if included, the protocol MUST carry `dateCreated` and SHOULD carry `version` | The protocol followed to perform this statistical review process. |
+| `instrument` | SHOULD include `SoftwareApplication`/`SoftwareSourceCode` if a tool or script was used to perform the review;<br><br> if included, SHOULD carry `version`. | Any software (such as a tool) or code (such as a python script) used to perform the statistical review. |
+| `scope` | SHOULD include `String` | Describes the purpose of this review, and the scope of what it covers, i.e., was it a regular audit, a full validation, or a partial or preliminary check. |
+| `prov:wasInformedBy` | MAY include `AssessAction` | If this review was informed by an earlier assessment. Note: this may be an earlier `StatisticalReviewAction`, a `ManualReviewAction` or any other relevant check |
+| `sampleSize` | MAY include Integer, String | What the stats were calculated on, and how sampled. |
+| `metricsApplied` | SHOULD include `String` | Describes the metrics computed to evaluate deidentification quality, e.g., membership inference attack, re-identification risk score. |
+| `subgroupAnalysis` | MAY include `String` | How subgroups were analysed, e.g. temporal or demographic |
+
+
+## Defined Terms
+
+A summary list of terms defined in this module, under the namespace https://w3id.org/5s-crate/1.0-DRAFT/modules/free-text-deidentification#
+
+| Term | Used as | Definition |
+|---|---|---|
+| `#Manual`, `#Hybrid`, `#Automatic` | The deidentificationApproach of a `DeidentifyAction` | Indicates whether a given deidentification process was performed manually, semi-automatically (hybrid) or completely automatically. |
+| `#Raw`, `#PreAnnotated` | The `annotationBasis` of a `ManualReviewAction` | Indicates whether the human reviewers for a `ManualReviewAction` will view raw text, or text that was annotated prior to review. |
+
+
+## Examples
+
+This section gathers examples, in the form of an RO-Crate metadata file (JSON-LD). 
