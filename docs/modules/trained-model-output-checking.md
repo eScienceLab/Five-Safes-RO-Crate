@@ -413,7 +413,7 @@ All other terms are published elsewhere:
 | [DCMI Metadata Terms](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/) | `http://purl.org/dc/terms/` (`dct:`) | `subject`, for the risks a check examined. |
 | [PAV](https://pav-ontology.github.io/pav/) | `http://purl.org/pav/` (`pav:`) | `previousVersion`. |
  
-The RO-Crate context binds `pav` and `dct`, but not `dpv`, `risk` or `ai`. Every property or type from those three vocabularies MUST expand to its full IRI: written with a prefix, it needs the module context, or definitions identical to it, after the RO-Crate context; written as a full IRI, it needs none. Terms used as values are always written as full IRIs and need no context. The module context binds the three prefixes:
+The RO-Crate context already binds `pav` and `dct`, this profile in addition needs prefixes `dpv`, `risk` or `ai`:
 
 ```json
 {
@@ -427,6 +427,8 @@ The RO-Crate context binds `pav` and `dct`, but not `dpv`, `risk` or `ai`. Every
   ]
 }
 ```
+
+Note, when using 
 
 The module's context IRI is `https://w3id.org/5s-crate/1.0-DRAFT/modules/trained-model-output-checking/context`. An RO-Crate MAY reference that IRI instead of embedding the definitions; embedding keeps validation possible where the IRI cannot be reached. The JSON fragments in this module are written as if the module context were in use.
 
