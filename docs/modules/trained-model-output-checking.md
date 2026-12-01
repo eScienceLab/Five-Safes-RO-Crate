@@ -19,16 +19,16 @@ _The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "
  
 A model trained on data inside a TRE can reveal something about the people in that data, and may retain or memorise training records. Someone with access to the model may be able to tell whether a particular person's record was used in training (membership inference), or work out a sensitive attribute of a person in the training data (attribute inference). TREs therefore check a trained model before it leaves, just as they check tables and figures.
  
-The core profile already gives output checking its shape: a check is an `AssessAction`, a decision is an `AuthorizeAction` or `RejectAction`, a request for further action is an `AskAction`, and a review that groups them is an `Action` (see: [Output Checking and Release Decisions](../index.md#output-checking-and-release-decisions)). This module adds what is particular to models. With it, an RO-Crate can answers four questions about every check of a model:
+The core profile already gives output checking its shape: a check is an `AssessAction`, a decision is an `AuthorizeAction` or `RejectAction`, a request for further action is an `AskAction`, and a review that groups them is an `Action` (see: [Output Checking and Release Decisions](../index.md#output-checking-and-release-decisions)). This module adds what is particular to models. With it, an RO-Crate can answer four questions about every check of a model:
  
 | Question | Recorded with |
 |---|---|
 | What was checked? | The model version, typed `ai:TrainedModel`, and the training run that produced it (see: [The Model](#the-model), [Training and Retraining](#training-and-retraining)). |
-| What did the check look for? | The risk it examined, with `dct:subject`, from the risks the model lists under `dpv:hasRisk` (see: [The Model](#the-model), [Checks](#checks)). |
+| What did the check look for? | The risk it examined, with `about`, from the risks the model lists under `dpv:hasRisk` (see: [The Model](#the-model), [Checks](#checks)). |
 | How was the check done? | The kind of check, the software, and the exact versions of the settings and criteria it applied (see: [Checks](#checks)). |
 | What did it find? | A finding for each model, with one of the outcome terms of Statistical Output Checking (see: [Outcomes](#outcomes)). |
  
-Each answer uses terms from published vocabularies, apart from two risks this module defines (see: [Terms and Context](#terms-and-context)). To conform to this module, an RO-Crate that already conforms to the core needs three additions: the module, declared in the Root Data Entity's `conformsTo` with its Profile entity; the module term `#TrainedModelOutputCheck` in the `additionalType` of each [trained model output check](#checks); and `ai:TrainedModel` in the `additionalType` of each model those checks examine.
+Each answer uses terms from published vocabularies, apart from two risks this module defines (see: [Terms and Context](#terms-and-context)). To conform to this module, an RO-Crate that already conforms to the core needs three additions: the module, declared in the Root Data Entity's `conformsTo` with its Profile entity; the module term `#TrainedModelOutputCheck` in the `additionalType` of each [trained model output check](#checks); and `ai:TrainedModel` in the `@type` of each model those checks examine.
  
 The module applies to any model whose parameters were learned from data in the TRE, including a model fine-tuned there from a base model, and to any kind of check of such a model: an attack that measures a risk, a test against rules, or a judgement by an output checker. It leaves out:
  
@@ -53,13 +53,15 @@ Checking a model is often a loop rather than a single step. When a check finds a
 8. **The model is approved or refused** within that review: an `AuthorizeAction`, which may set conditions on how the model is used, or a `RejectAction` (see: [Reviews, Requests and Decisions](#reviews-requests-and-decisions)). The researcher may ask for an exception before or after the decision.
 
 If the new version still fails, the second review ends with another request, and steps 4 to 7 repeat.
+
+In the diagram, the steps in yellow are done by a person, the output checker: the two reviews, and the request and the decision made in them.
  
 ```mermaid
 flowchart TD
     T1["1. Training run<br/>CreateAction"] -->|"result"| M1["Model, version 1<br/>ai:TrainedModel"]
     C1["2. Checks of version 1<br/>AssessAction<br/>one per attack or rule set"] -->|"object"| M1
     C1 -->|"result"| O1["Findings: Fail<br/>CreativeWork<br/>one per model per check"]
-    R1["3. Review 1<br/>Action"] -->|"dct:hasPart"| Q["4. Request to retrain<br/>AskAction"]
+    R1["3. Review 1<br/>Action<br/>by a person"] -->|"dct:hasPart"| Q["4. Request to retrain<br/>AskAction"]
     Q -->|"object"| M1
     Q -.->|"prov:wasInformedBy"| C1
     T2["5. Retraining<br/>CreateAction"] -.->|"prov:wasInformedBy"| Q
@@ -67,22 +69,23 @@ flowchart TD
     M2 -->|"pav:previousVersion"| M1
     C2["6. Checks of version 2<br/>AssessAction<br/>one per attack or rule set"] -->|"object"| M2
     C2 -->|"result"| O2["Findings: Pass<br/>CreativeWork<br/>one per model per check"]
-    R2["7. Review 2<br/>Action"] -->|"dct:hasPart"| D["8. Decision<br/>AuthorizeAction<br/>or RejectAction"]
+    R2["7. Review 2<br/>Action<br/>by a person"] -->|"dct:hasPart"| D["8. Decision<br/>AuthorizeAction<br/>or RejectAction"]
     D -->|"object"| M2
     D -.->|"prov:wasInformedBy"| C2
           R1 -.->|"prov:wasInformedBy"| C1
       R2 -.->|"prov:wasInformedBy"| C2
+    classDef human fill:#fbe3a8,stroke:#a06a00,color:#3d2900
+    class R1,R2,Q,D human
 ```
 
 ## The Model
  
-The model is the output being checked. In this module, a **trained model** is an asset whose `additionalType` includes `ai:TrainedModel`, or a narrower DPV term such as `ai:FineTunedModel`, and every [trained model output check](#checks) names at least one in its `object`. Each version is a separate asset with its own absolute IRI, so that checks, decisions and other RO-Crates can name exactly the version they concern.
+The model is the output being checked. In this module, a **trained model** is an asset whose `@type` includes `ai:TrainedModel`, or a narrower DPV term such as `ai:FineTunedModel`, and every [trained model output check](#checks) names at least one in its `object`. Each version is a separate asset with its own absolute IRI, so that checks, decisions and other RO-Crates can name exactly the version they concern.
  
 | Property | Requirement | Description |
 |---|---|---|
-| `@id` | MUST be an absolute IRI | Identifies one exact model version. |
-| `@type` | SHOULD be `Dataset` for a model held as several files, such as weights and a configuration, or `File` for a model held as one file | As the core allows for an exact trained-model version (see: [Kinds of Asset](../index.md#kinds-of-asset)). |
-| `additionalType` | Includes `ai:TrainedModel`, or a narrower DPV term such as `ai:FineTunedModel` | Marks the asset as a trained model. The rule is on the check: every [trained model output check](#checks) names at least one such asset in its `object`. |
+| `@id` | MUST be an absolute IRI | Identifies one exact model version. The IRI of a model held as a folder (`Dataset`) ends with `/`. |
+| `@type` | SHOULD include `Dataset` for a model held as several files, such as weights and a configuration, or `File` for a model held as one file; <br><br> includes `ai:TrainedModel`, or a narrower DPV term such as `ai:FineTunedModel` | As the core allows for an exact trained-model version (see: [Kinds of Asset](../index.md#kinds-of-asset)). The DPV term marks the asset as a trained model. The rule is on the check: every [trained model output check](#checks) names at least one such asset in its `object`. |
 | `name`, `version`, `author` | SHOULD; `author` where known | As the core asks of a trained-model asset (see: [Software and Models](../index.md#software-and-models)). `version` is text, such as `"1"`. |
 | `pav:previousVersion` | SHOULD, on a model retrained or otherwise revised after a request | The version it replaces, as its immediate predecessor. |
 | `prov:wasDerivedFrom` | SHOULD identify each model this one was made from, such as a base model it was fine-tuned from, or an earlier version whose weights training continued from | Only where the model was made from that model, as [Derived Data](../index.md#derived-data) requires. A version retrained from scratch is not made from the earlier version, so it names the earlier version with `pav:previousVersion` only. A version trained further from the earlier version's weights is made from it, so it carries both `pav:previousVersion` and `prov:wasDerivedFrom`. |
@@ -92,9 +95,8 @@ The model is the output being checked. In this module, a **trained model** is an
  
 ```json
 {
-  "@id": "https://tre72.example.org/activities/A123/assets/model/v1",
-  "@type": "Dataset",
-  "additionalType": {"@id": "https://w3id.org/dpv/ai#TrainedModel"},
+  "@id": "https://tre72.example.org/activities/A123/assets/model/v1/",
+  "@type": ["Dataset", "ai:TrainedModel"],
   "name": "Random forest classifier, version 1",
   "version": "1",
   "author": {"@id": "https://orcid.org/0000-0002-1825-0097"},
@@ -147,7 +149,7 @@ The following fragment shows the retraining that produced model v2: the run name
       {"@id": "https://pypi.org/project/scikit-learn/1.8.0/"},
       {"@id": "https://tre72.example.org/activities/A123/settings/train/v2"}
     ],
-    "result": {"@id": "https://tre72.example.org/activities/A123/assets/model/v2"},
+    "result": {"@id": "https://tre72.example.org/activities/A123/assets/model/v2/"},
     "prov:wasInformedBy": {"@id": "https://tre72.example.org/activities/A123/requests/retrain-model"},
     "startTime": "2027-04-10T09:00:00Z",
     "endTime": "2027-04-10T09:25:00Z",
@@ -161,13 +163,12 @@ The following fragment shows the retraining that produced model v2: the run name
     "pav:previousVersion": {"@id": "https://tre72.example.org/activities/A123/settings/train/v1"}
   },
   {
-    "@id": "https://tre72.example.org/activities/A123/assets/model/v2",
-    "@type": "Dataset",
-    "additionalType": {"@id": "https://w3id.org/dpv/ai#TrainedModel"},
+    "@id": "https://tre72.example.org/activities/A123/assets/model/v2/",
+    "@type": ["Dataset", "ai:TrainedModel"],
     "name": "Random forest classifier, version 2",
     "version": "2",
     "author": {"@id": "https://orcid.org/0000-0002-1825-0097"},
-    "pav:previousVersion": {"@id": "https://tre72.example.org/activities/A123/assets/model/v1"}
+    "pav:previousVersion": {"@id": "https://tre72.example.org/activities/A123/assets/model/v1/"}
   }
 ]
 ```
@@ -192,7 +193,7 @@ On top of the core's [output check](../index.md#output-checks), a check of a mod
 
 The same rules may also guard against other risks, so a check can name more than one.
 
-The risks that apply to a model go in the model's `dpv:hasRisk`, and each check names the ones it examined with `dct:subject`, using the same published terms. `dpv:hasRisk` is not used on the check itself, because its published meaning is that the risk applies to the check. Common risks for trained models include:
+The risks that apply to a model go in the model's `dpv:hasRisk`, and each check names the ones it examined with `about`, using the same published terms. `dpv:hasRisk` is not used on the check itself, because its published meaning is that the risk applies to the check. Common risks for trained models include:
 
 - membership inference: [`#MembershipInference`](#terms-and-context), defined by this module;
 - attribute inference, working out a sensitive attribute of a person in the training data: [`#AttributeInference`](#terms-and-context), defined by this module;
@@ -208,8 +209,8 @@ A rule-based check names each risk its rules guard against, if the rules say whi
 |---|---|---|
 | `@type` | MUST include `AssessAction` | The core's [Process Shape](../index.md#process-shape) and [Output Checks](../index.md#output-checks) then apply; in particular, `object` identifies the exact model version. |
 | `additionalType` | MUST include the module term; <br><br> SHOULD include the kind of check | The module term marks the check and is how it is selected. The kind is one of the four terms above, or another published term for a kind of check. |
-| `object` | MUST include at least one trained model | An asset whose `additionalType` includes `ai:TrainedModel`, or a narrower DPV term (see: [The Model](#the-model)). |
-| `dct:subject` | SHOULD identify each risk the check examined | Each SHOULD also be listed under the checked model's `dpv:hasRisk`. |
+| `object` | MUST include at least one trained model | An asset whose `@type` includes `ai:TrainedModel`, or a narrower DPV term (see: [The Model](#the-model)). |
+| `about` | SHOULD identify each risk the check examined | Each SHOULD also be listed under the checked model's `dpv:hasRisk`. Not the model, which is the `object`. |
 | `instrument` | SHOULD identify the software, and the exact versions of the settings and of the criteria or rules, where each helped perform the check | Checks that name the same versions used the same tools, settings and criteria, but were not necessarily equally demanding (see: [Comparing a Retrained Model with the Earlier Version](#comparing-a-retrained-model-with-the-earlier-version)). |
 | `prov:used` | MAY identify data the check needed, such as the training and test data used by an attack | Not the model, which is the `object`. |
 | `result` | SHOULD identify one [finding](#outcomes) for each `object`, once `actionStatus` is `CompletedActionStatus`; <br><br> MAY identify a report; <br><br> MUST NOT identify an `AuthorizeAction` or `RejectAction` | A check that is still running, or that did not finish, has no findings. |
@@ -230,10 +231,10 @@ The following fragment records the membership inference attack on model v1, with
       {"@id": "https://w3id.org/dpv/risk#RiskAnalysis"}
     ],
     "name": "Membership inference attack (LiRA) on model v1",
-    "dct:subject": {"@id": "https://w3id.org/5s-crate/1.0-DRAFT/modules/trained-model-output-checking#MembershipInference"},
+    "about": {"@id": "https://w3id.org/5s-crate/1.0-DRAFT/modules/trained-model-output-checking#MembershipInference"}, 
     "agent": {"@id": "https://ror.org/027m9bs27"},
     "provider": {"@id": "https://ror.org/027m9bs27"},
-    "object": {"@id": "https://tre72.example.org/activities/A123/assets/model/v1"},
+    "object": {"@id": "https://tre72.example.org/activities/A123/assets/model/v1/"},
     "instrument": [
       {"@id": "https://pypi.org/project/sacroml/2.0.1/"},
       {"@id": "https://tre72.example.org/activities/A123/settings/lira/v1"},
@@ -293,7 +294,7 @@ A finding MUST be listed under `result` by exactly one check and concerns one ou
   "@type": "CreativeWork",
   "additionalType": {"@id": "https://w3id.org/5s-crate/1.0-DRAFT/modules/statistical-output-checking#Fail"},
   "name": "Finding of the membership inference check on model v1",
-  "about": {"@id": "https://tre72.example.org/activities/A123/assets/model/v1"},
+  "about": {"@id": "https://tre72.example.org/activities/A123/assets/model/v1/"},
   "description": "Likelihood-ratio attack with 100 shadow models: AUC 0.718, significant at p = 0.05."
 }
 ```
@@ -327,7 +328,7 @@ The following fragment records the request to retrain model v1:
   "description": "Increase min_samples_leaf to at least 5, retrain, and resubmit for checking.",
   "agent": {"@id": "https://tre72.example.org/staff/0417"},
   "provider": {"@id": "https://ror.org/027m9bs27"},
-  "object": {"@id": "https://tre72.example.org/activities/A123/assets/model/v1"},
+  "object": {"@id": "https://tre72.example.org/activities/A123/assets/model/v1/"},
   "recipient": {"@id": "https://orcid.org/0000-0002-1825-0097"},
   "prov:wasInformedBy": [
     {"@id": "https://tre72.example.org/activities/A123/checks/mia-1"},
@@ -350,7 +351,7 @@ The following fragment records an exception request for model v1, made before an
     "description": "The attack result is inflated: the test data shares duplicate records with the training data. Release is requested as the model stands.",
     "agent": {"@id": "https://orcid.org/0000-0002-1825-0097"},
     "provider": {"@id": "https://ror.org/027m9bs27"},
-    "object": {"@id": "https://tre72.example.org/activities/A123/assets/model/v1"},
+    "object": {"@id": "https://tre72.example.org/activities/A123/assets/model/v1/"},
     "recipient": {"@id": "https://ror.org/027m9bs27"},
     "prov:wasInformedBy": {"@id": "https://tre72.example.org/activities/A123/checks/mia-1"},
     "endTime": "2027-04-02T16:00:00Z",
@@ -363,7 +364,7 @@ The following fragment records an exception request for model v1, made before an
     "description": "Release refused under the TRE's release policy. The exception request was considered: the test data was checked and holds no duplicates of training records.",
     "agent": {"@id": "https://tre72.example.org/staff/0417"},
     "provider": {"@id": "https://ror.org/027m9bs27"},
-    "object": {"@id": "https://tre72.example.org/activities/A123/assets/model/v1"},
+    "object": {"@id": "https://tre72.example.org/activities/A123/assets/model/v1/"},
     "prov:wasInformedBy": [
       {"@id": "https://tre72.example.org/activities/A123/requests/exception-model-v1"},
       {"@id": "https://tre72.example.org/activities/A123/checks/mia-1"},
@@ -401,8 +402,8 @@ The module defines the following terms of its own, because no published vocabula
 | Term | Where it is used | Meaning |
 |---|---|---|
 | `#TrainedModelOutputCheck` | A value of `additionalType` on a check | An assessment of one or more trained models for disclosure risk before release from a TRE, performed by a person, by software, or by both. |
-| `#MembershipInference` | A risk: a value of `dpv:hasRisk` on a model, and of `dct:subject` on a check | The risk that someone finds out whether a person's record was used to train a model. Broader term: `https://w3id.org/dpv/ai#ModelInversion`. |
-| `#AttributeInference` | A risk: a value of `dpv:hasRisk` on a model, and of `dct:subject` on a check | The risk that someone infers a sensitive attribute of a person from a model trained on their data. Broader term: `https://w3id.org/dpv/ai#ModelInversion`. |
+| `#MembershipInference` | A risk: a value of `dpv:hasRisk` on a model, and of `about` on a check | The risk that someone finds out whether a person's record was used to train a model. Broader term: `https://w3id.org/dpv/ai#ModelInversion`. |
+| `#AttributeInference` | A risk: a value of `dpv:hasRisk` on a model, and of `about` on a check | The risk that someone infers a sensitive attribute of a person from a model trained on their data. Broader term: `https://w3id.org/dpv/ai#ModelInversion`. |
  
 All other terms are published elsewhere:
  
@@ -410,7 +411,6 @@ All other terms are published elsewhere:
 |---|---|---|
 | [Statistical Output Checking](statistical-output-checking.md) | `https://w3id.org/5s-crate/1.0-DRAFT/modules/statistical-output-checking#` | The outcome terms `#Pass`, `#Fail` and `#NeedsReview`. |
 | [Data Privacy Vocabulary](https://w3id.org/dpv) 2.3, with its [Risk](https://w3id.org/dpv/risk) and [AI](https://w3id.org/dpv/ai) extensions | `https://w3id.org/dpv#` (`dpv:`), `https://w3id.org/dpv/risk#` (`risk:`), `https://w3id.org/dpv/ai#` (`ai:`) | Kinds of check; `hasRisk`, and risks such as `ModelInversion`, `Reidentification` and `UnwantedDisclosureData`; `RiskCriteria` and `Policy`; the model's type, training, techniques and capabilities. |
-| [DCMI Metadata Terms](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/) | `http://purl.org/dc/terms/` (`dct:`) | `subject`, for the risks a check examined. |
 | [PAV](https://pav-ontology.github.io/pav/) | `http://purl.org/pav/` (`pav:`) | `previousVersion`. |
  
 The RO-Crate context already binds `pav` and `dct`, this profile in addition needs prefixes `dpv`, `risk` or `ai`:
