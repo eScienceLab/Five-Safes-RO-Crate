@@ -428,7 +428,9 @@ The RO-Crate context already binds `pav` and `dct`, this profile in addition nee
 }
 ```
 
-Note, when using 
+Note when using a reference to individuals as property values, e.g. `risk:RiskCriteria`, JSON-LD requires the full URI within an `@id` e.g.:
+
+    "additionalType": {"@id": "https://w3id.org/dpv/risk#RiskCriteria"}
 
 The module's context IRI is `https://w3id.org/5s-crate/1.0-DRAFT/modules/trained-model-output-checking/context`. An RO-Crate MAY reference that IRI instead of embedding the definitions; embedding keeps validation possible where the IRI cannot be reached. The JSON fragments in this module are written as if the module context were in use.
 
